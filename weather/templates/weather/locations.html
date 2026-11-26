@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Saved Locations – Mausam{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+  <div>
+    <div class="page-title">Saved Locations</div>
+    <div class="page-sub">Your favourite cities at a glance</div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <div style="position:relative;">
+      <input type="text" id="addCityInput" class="form-input" placeholder="Search a city to add…"
+             style="width:260px;padding-left:36px;" autocomplete="off" />
+      <svg style="position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--text-hint);pointer-events:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <div class="search-dropdown" id="addCityDropdown"></div>
+    </div>
+  </div>
+</div>
+
+{% if location_data %}
+<div class="locations-grid">
+  {% for item in location_data %}
+  <div class="location-card" onclick="goToLocation('{{ item.location.city_name }}')">
+    <div class="location-card-top">
+      <div>
+        <div class="location-city">{{ item.location.city_name }}</div>
+        <div class="location-country">{{ item.location.country_code }}</div>
+      </div>
+      {% if item.weather %}
+      <img src="{{ item.weather.icon_url }}" alt="{{ item.weather.description }}" style="width:44px;height:44px;" />
+      {% endif %}
+    </div>
+    {% if item.weather %}
+    <div class="location-temp-big">{{ item.weather.temp }}{{ item.weather.unit_symbol }}</div>
+    <div class="location-desc text-muted">{{ item.weather.description }}</div>
+    <div style="display:flex;gap:12px;margin-top:10px;font-size:0.75rem;color:var(--text-sec);">
+      <span>↑ {{ item.weather.temp_max }}°</span>
+      <span>↓ {{ item.weather.temp_min }}°</span>
+      <span>{{ item.weather.humidity }}% humidity</span>
+    </div>
+    {% else %}
+    <div class="text-muted" style="font-size:0.8rem;margin-top:8px;">Weather unavailable</div>
+    {% endif %}
+    <button class="btn-icon danger location-delete"
+      onclick="event.stopPropagation(); removeLocation({{ item.location.id }}, this)"
+      title="Remove location">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+    </button>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state" style="margin-top:60px;">
+  <div class="empty-icon"><i data-lucide="map-pin-off" style="width:48px;height:48px;color:var(--text-hint);"></i></div>
+  <div class="empty-title">No saved locations</div>
+  <div class="empty-desc">Search for a city above to save it here.</div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function goToLocation(city) {
+  window.location.href = '/?city=' + encodeURIComponent(city);
+}
+
+function removeLocation(id, btn) {
+  if (!confirm('Remove this location?')) return;
+  fetch('/locations/' + id + '/remove/', {
+    method: 'POST',
+    headers: { 'X-CSRFToken': getCsrfToken() }
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      const card = btn.closest('.location-card');
+      card.style.opacity = '0';
+      card.style.transform = 'scale(0.95)';
+      card.style.transition = 'opacity .2s, transform .2s';
+      setTimeout(() => { card.remove(); showToast('Location removed.', 'info'); }, 200);
+    }
+  });
+}
+
+// Inline city search for adding locations
+const addInput = document.getElementById('addCityInput');
+const addDropdown = document.getElementById('addCityDropdown');
+let addTimer;
+
+addInput.addEventListener('input', () => {
+  clearTimeout(addTimer);
+  const q = addInput.value.trim();
+  if (q.length < 2) { addDropdown.classList.remove('open'); return; }
+  addTimer = setTimeout(() => {
+    fetch('/api/search/?q=' + encodeURIComponent(q))
+      .then(r => r.json())
+      .then(data => {
+        addDropdown.innerHTML = '';
+        if (!data.results.length) { addDropdown.classList.remove('open'); return; }
+        data.results.forEach(r => {
+          const item = document.createElement('div');
+          item.className = 'search-result-item';
+          item.innerHTML = `<span class="city-label">${r.city}</span><span class="country-label">, ${r.state || ''}${r.state ? ', ' : ''}${r.country}</span>`;
+          item.addEventListener('click', () => {
+            fetch('/locations/add/', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+              body: JSON.stringify({ city: r.city, country: r.country, lat: r.lat, lon: r.lon })
+            })
+            .then(res => res.json())
+            .then(d => {
+              addDropdown.classList.remove('open');
+              addInput.value = '';
+              if (d.success) { showToast(r.city + ' added!', 'success'); setTimeout(() => location.reload(), 800); }
+              else if (d.already_exists) showToast('Already saved.', 'info');
+              else showToast(d.error || 'Error saving location.', 'error');
+            });
+          });
+          addDropdown.appendChild(item);
+        });
+        addDropdown.classList.add('open');
+      });
+  }, 350);
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('#addCityInput') && !e.target.closest('#addCityDropdown')) {
+    addDropdown.classList.remove('open');
+  }
+});
+</script>
+{% endblock %}

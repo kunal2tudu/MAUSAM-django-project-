@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Settings – Mausam{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">Settings</div>
+  <div class="page-sub">Personalise your Mausam experience</div>
+</div>
+
+<form method="post" id="settingsForm" style="max-width:640px;">
+  {% csrf_token %}
+
+  <!-- Units & Display -->
+  <div class="settings-section">
+    <div class="settings-title">Units &amp; Display</div>
+
+    <div class="settings-row">
+      <div>
+        <div class="settings-row-label">Temperature Unit</div>
+        <div class="settings-row-desc">Choose how temperatures are displayed</div>
+      </div>
+      <div class="unit-toggle" style="border:none;background:transparent;gap:8px;">
+        <label style="cursor:pointer;">
+          <input type="radio" name="temperature_unit" value="C" {% if form.temperature_unit.value == 'C' %}checked{% endif %} style="display:none;" id="unit_c">
+          <span id="unit_c_label" class="btn btn-sm {% if form.temperature_unit.value == 'C' %}btn-primary{% else %}btn-secondary{% endif %}" onclick="switchUnit('C')">°C Celsius</span>
+        </label>
+        <label style="cursor:pointer;">
+          <input type="radio" name="temperature_unit" value="F" {% if form.temperature_unit.value == 'F' %}checked{% endif %} style="display:none;" id="unit_f">
+          <span id="unit_f_label" class="btn btn-sm {% if form.temperature_unit.value == 'F' %}btn-primary{% else %}btn-secondary{% endif %}" onclick="switchUnit('F')">°F Fahrenheit</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <div>
+        <div class="settings-row-label">Theme</div>
+        <div class="settings-row-desc">Light or dark interface</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <label style="cursor:pointer;">
+          <input type="radio" name="theme" value="light" {% if form.theme.value == 'light' %}checked{% endif %} style="display:none;" id="theme_light">
+          <span id="theme_light_label" class="btn btn-sm {% if form.theme.value == 'light' %}btn-primary{% else %}btn-secondary{% endif %}" onclick="switchThemeOpt('light')">
+            <i data-lucide="sun" style="width:13px;height:13px;"></i> Light
+          </span>
+        </label>
+        <label style="cursor:pointer;">
+          <input type="radio" name="theme" value="dark" {% if form.theme.value == 'dark' %}checked{% endif %} style="display:none;" id="theme_dark">
+          <span id="theme_dark_label" class="btn btn-sm {% if form.theme.value == 'dark' %}btn-primary{% else %}btn-secondary{% endif %}" onclick="switchThemeOpt('dark')">
+            <i data-lucide="moon" style="width:13px;height:13px;"></i> Dark
+          </span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Location -->
+  <div class="settings-section">
+    <div class="settings-title">Default Location</div>
+    <div class="form-group">
+      <label class="form-label" for="{{ form.preferred_city.id_for_label }}">Default City</label>
+      <input type="text" name="preferred_city" id="{{ form.preferred_city.id_for_label }}"
+             class="form-input" value="{{ form.preferred_city.value|default:'' }}"
+             placeholder="e.g. Mumbai, London, New York" />
+      <div class="form-hint">When no location is active, Mausam defaults to this city.</div>
+    </div>
+  </div>
+
+  <!-- Notifications -->
+  <div class="settings-section">
+    <div class="settings-title">Notifications &amp; Alerts</div>
+
+    <div class="settings-row">
+      <div>
+        <div class="settings-row-label">Enable Notifications</div>
+        <div class="settings-row-desc">Receive weather updates</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" name="notifications_enabled" {% if form.notifications_enabled.value %}checked{% endif %}>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
+    <div class="settings-row">
+      <div>
+        <div class="settings-row-label">Weather Alerts</div>
+        <div class="settings-row-desc">Get alerts for extreme weather conditions</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" name="weather_alerts_enabled" {% if form.weather_alerts_enabled.value %}checked{% endif %}>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Dashboard Display -->
+  <div class="settings-section">
+    <div class="settings-title">Dashboard Sections</div>
+
+    <div class="settings-row">
+      <div>
+        <div class="settings-row-label">Show Hourly Forecast</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" name="show_hourly" {% if form.show_hourly.value %}checked{% endif %}>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
+    <div class="settings-row">
+      <div>
+        <div class="settings-row-label">Show Weekly Forecast</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" name="show_weekly" {% if form.show_weekly.value %}checked{% endif %}>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
+    <div class="settings-row">
+      <div>
+        <div class="settings-row-label">Show Daily Insights</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" name="show_insights" {% if form.show_insights.value %}checked{% endif %}>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:12px;">
+    <button type="submit" class="btn btn-primary">
+      <i data-lucide="save" style="width:14px;height:14px;"></i>
+      Save Settings
+    </button>
+    <a href="{% url 'home' %}" class="btn btn-secondary">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function switchUnit(val) {
+  document.getElementById('unit_c').checked = val === 'C';
+  document.getElementById('unit_f').checked = val === 'F';
+  document.getElementById('unit_c_label').className = 'btn btn-sm ' + (val === 'C' ? 'btn-primary' : 'btn-secondary');
+  document.getElementById('unit_f_label').className = 'btn btn-sm ' + (val === 'F' ? 'btn-primary' : 'btn-secondary');
+}
+
+function switchThemeOpt(val) {
+  document.getElementById('theme_light').checked = val === 'light';
+  document.getElementById('theme_dark').checked = val === 'dark';
+  document.getElementById('theme_light_label').className = 'btn btn-sm ' + (val === 'light' ? 'btn-primary' : 'btn-secondary');
+  document.getElementById('theme_dark_label').className = 'btn btn-sm ' + (val === 'dark' ? 'btn-primary' : 'btn-secondary');
+  document.documentElement.dataset.theme = val;
+}
+</script>
+{% endblock %}

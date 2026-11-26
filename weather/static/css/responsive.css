@@ -1,0 +1,144 @@
+/* ===================================================
+   MAUSAM – Responsive Styles v2
+   =================================================== */
+
+/* ── 1280px: 3-col metrics ──────────────────────────── */
+@media (max-width: 1280px) {
+  .main-content { padding: 26px 28px 44px; }
+}
+
+/* ── 1100px: condense layout ────────────────────────── */
+@media (max-width: 1100px) {
+  .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+  .insights-grid { grid-template-columns: 1fr; }
+  .hero-sun-arc { display: none; }
+  .hero-body { gap: 16px; }
+  .two-col { grid-template-columns: 1fr; }
+  .three-col { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── 860px: mobile / tablet ─────────────────────────── */
+@media (max-width: 860px) {
+  :root {
+    --sidebar-w: 0px;
+    --topbar-h: 58px;
+  }
+
+  .app-shell {
+    display: block;
+  }
+
+  .sidebar {
+    transform: translateX(-100%);
+    width: 260px;
+    z-index: 200;
+    box-shadow: var(--shadow-lg);
+  }
+  .sidebar.open { transform: translateX(0); }
+
+  .topbar {
+    margin-left: 0;
+    padding: 0 16px;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+  }
+
+  .main-content {
+    margin-left: 0;
+    padding: 20px 16px 88px;
+    margin-top: var(--topbar-h);
+  }
+
+  .mobile-nav { display: block; }
+
+  .weather-hero { padding: 28px 24px 24px; }
+  .hero-temp { font-size: 5rem; }
+  .hero-condition-icon { width: 72px; height: 72px; }
+  .hero-minmax .mm-item { padding: 3px 10px; }
+
+  .metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .day-row {
+    grid-template-columns: 86px 36px 1fr 100px;
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .insights-grid { grid-template-columns: 1fr; }
+
+  .forecast-summary { grid-template-columns: 1fr; }
+  .forecast-temp-big { font-size: 3rem; }
+
+  .three-col { grid-template-columns: 1fr; }
+  .location-delete { opacity: 1; }
+
+  .settings-section { padding: 20px; }
+}
+
+/* ── 580px: small mobile ────────────────────────────── */
+@media (max-width: 580px) {
+  .hero-temp { font-size: 4.5rem; }
+  .hero-top { flex-direction: column-reverse; gap: 0; }
+  .hero-condition-icon { width: 64px; height: 64px; margin-bottom: 8px; }
+
+  .metrics-grid { gap: 10px; }
+  .metric-card { padding: 16px 14px; }
+  .metric-value { font-size: 1.5rem; }
+
+  .topbar-search { max-width: 180px; }
+  .location-indicator { display: none; }
+
+  .hour-card { min-width: 76px; padding: 14px 10px 12px; }
+
+  .auth-card { padding: 32px 22px; }
+
+  .day-row {
+    grid-template-columns: 68px 32px 1fr 90px;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .settings-row { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .locations-grid { grid-template-columns: 1fr; }
+
+  .setup-card { padding: 36px 22px; margin: 32px auto; }
+  .toast-container { left: 12px; right: 12px; bottom: 72px; }
+  .toast { min-width: auto; }
+
+  .week-range { display: none; }
+}
+
+/* ── 380px: very small ──────────────────────────────── */
+@media (max-width: 380px) {
+  .main-content { padding: 16px 12px 80px; }
+  .hero-temp { font-size: 4rem; }
+  .metrics-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .metric-card { padding: 14px 12px; }
+}
+
+/* ── Large screen: cap content width ───────────────────── */
+@media (min-width: 1500px) {
+  .main-content { max-width: 1300px; }
+}
+
+/* ── Hover-only devices: suppress transform on touch ── */
+@media (hover: none) {
+  .metric-card:hover { transform: none; box-shadow: none; }
+  .location-card:hover { transform: none; }
+  .hour-card:hover { transform: none; }
+  .insight-card:hover { transform: none; }
+}
+
+/* ── Sidebar overlay ─────────────────────────────────── */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.4);
+  backdrop-filter: blur(2px);
+  z-index: 150;
+}
+.sidebar-overlay.open { display: block; }

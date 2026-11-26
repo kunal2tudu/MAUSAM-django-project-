@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Forecast – {% if weather %}{{ weather.city }}{% else %}Mausam{% endif %}{% endblock %}
+
+{% block content %}
+{% if weather and forecast %}
+<div class="page-header">
+  <div class="page-title">5-Day Forecast</div>
+  <div class="page-sub">Detailed forecast for {{ weather.city }}, {{ weather.country }}</div>
+</div>
+
+{% if demo_mode %}
+<div style="background:#fff7ed;border:1px solid #fcd34d;border-radius:var(--radius-sm);padding:10px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-size:0.8125rem;">
+  <i data-lucide="flask-conical" style="width:15px;height:15px;color:#f59e0b;flex-shrink:0;"></i>
+  {% if api_error %}
+  <span><strong style="color:#92400e;">API key not yet active</strong> — Showing sample data while your OpenWeatherMap key activates (up to 2 hours).</span>
+  {% else %}
+  <span><strong style="color:#92400e;">Demo Mode</strong> — Sample data shown. Configure your API key for live forecasts.</span>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- Current summary -->
+<div class="forecast-summary">
+  <div>
+    <div class="forecast-city-name">{{ weather.city }}, {{ weather.country }}</div>
+    <div class="forecast-condition text-muted">{{ weather.description }}</div>
+    <div style="display:flex;gap:12px;margin-top:10px;font-size:0.875rem;">
+      <span><i data-lucide="droplets" style="width:13px;height:13px;vertical-align:middle;"></i> {{ weather.humidity }}%</span>
+      <span><i data-lucide="wind" style="width:13px;height:13px;vertical-align:middle;"></i> {{ weather.wind_speed }} {{ weather.speed_unit }}</span>
+      <span><i data-lucide="eye" style="width:13px;height:13px;vertical-align:middle;"></i> {{ weather.visibility }} km</span>
+    </div>
+  </div>
+  <div style="text-align:right;">
+    <div class="forecast-temp-big">{{ weather.temp }}{{ weather.unit_symbol }}</div>
+    <div class="text-muted" style="font-size:0.8rem;">Feels like {{ weather.feels_like }}{{ weather.unit_symbol }}</div>
+  </div>
+</div>
+
+<!-- Temperature chart -->
+<div class="chart-card mb-24">
+  <div class="section-header" style="margin-bottom:16px;">
+    <div class="section-title">
+      <i data-lucide="trending-up" class="section-title-icon"></i>
+      Temperature Trend (Next 24h)
+    </div>
+  </div>
+  <div class="chart-container">
+    <canvas id="tempChart"></canvas>
+  </div>
+</div>
+
+<!-- Precipitation chart -->
+<div class="chart-card mb-24">
+  <div class="section-header" style="margin-bottom:16px;">
+    <div class="section-title">
+      <i data-lucide="cloud-rain" class="section-title-icon"></i>
+      Precipitation Probability (Next 24h)
+    </div>
+  </div>
+  <div class="chart-container" style="height:160px;">
+    <canvas id="precipChart"></canvas>
+  </div>
+</div>
+
+<!-- Hourly forecast -->
+<div class="mb-24">
+  <div class="section-header">
+    <div class="section-title">
+      <i data-lucide="clock" class="section-title-icon"></i>
+      Hourly Breakdown
+    </div>
+  </div>
+  <div class="hourly-scroll">
+    {% for hour in forecast.hourly %}
+    <div class="hour-card">
+      <div class="hour-time">{{ hour.time_label }}</div>
+      <img src="{{ hour.icon_url }}" alt="{{ hour.description }}" class="hour-icon" />
+      <div class="hour-temp">{{ hour.temp }}{{ weather.unit_symbol }}</div>
+      {% if hour.pop > 0 %}<div class="hour-pop">{{ hour.pop }}%</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Daily forecast -->
+<div class="mb-24">
+  <div class="section-header">
+    <div class="section-title">
+      <i data-lucide="calendar" class="section-title-icon"></i>
+      Day-by-Day
+    </div>
+  </div>
+  <div class="weekly-list">
+    {% for day in forecast.daily %}
+    <div class="day-row">
+      <div class="day-name">{{ day.day }}</div>
+      <div class="day-desc">{{ day.description }}</div>
+      {% if day.pop > 0 %}<div class="day-pop">{{ day.pop }}%</div>{% else %}<div></div>{% endif %}
+      <img src="{{ day.icon_url }}" alt="{{ day.description }}" class="day-icon" />
+      <div class="day-temps">
+        <span class="day-max">{{ day.temp_max }}°</span>
+        <span class="day-min">{{ day.temp_min }}°</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% else %}
+<div class="empty-state" style="margin-top:60px;">
+  <div class="empty-icon"><i data-lucide="cloud-off" style="width:48px;height:48px;color:var(--text-hint);"></i></div>
+  <div class="empty-title">No forecast available</div>
+  <div class="empty-desc">Search for a city to view its forecast.</div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if forecast %}
+<script src="{% static 'js/charts.js' %}"></script>
+<script>
+const hourlyData = {{ forecast_hourly_json|safe }};
+const unit = '{{ weather.unit_symbol }}';
+initForecastCharts(hourlyData, unit);
+</script>
+{% endif %}
+{% endblock %}

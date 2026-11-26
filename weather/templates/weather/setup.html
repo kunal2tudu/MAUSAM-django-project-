@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Setup Required – Mausam{% endblock %}
+
+{% block content %}
+<div class="setup-card">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:28px;">
+    <div style="width:48px;height:48px;background:var(--accent);border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;">
+      <i data-lucide="key" style="width:22px;height:22px;"></i>
+    </div>
+    <div>
+      <div style="font-size:1.25rem;font-weight:800;color:var(--text-primary);letter-spacing:-0.02em;">API Key Required</div>
+      <div style="font-size:0.875rem;color:var(--text-sec);">Mausam needs a weather API key to work</div>
+    </div>
+  </div>
+
+  <p style="font-size:0.9rem;color:var(--text-sec);line-height:1.6;margin-bottom:20px;">
+    Mausam uses the <strong style="color:var(--text-primary);">OpenWeatherMap API</strong> to fetch live weather data. You'll need a free API key to get started.
+  </p>
+
+  <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;margin-bottom:24px;">
+    <div style="font-size:0.8125rem;font-weight:700;color:var(--text-primary);margin-bottom:12px;">Setup Instructions</div>
+    <ol style="padding-left:18px;font-size:0.875rem;color:var(--text-sec);line-height:2;">
+      <li>Create a free account at <a href="https://openweathermap.org/api" target="_blank" rel="noopener">openweathermap.org</a></li>
+      <li>Copy your API key from the dashboard</li>
+      <li>Create a <code style="background:var(--border);padding:1px 5px;border-radius:4px;font-size:0.8rem;">.env</code> file in the project root</li>
+      <li>Add the following line:</li>
+    </ol>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:12px 14px;margin-top:8px;font-family:monospace;font-size:0.875rem;color:var(--accent);">
+      OPENWEATHER_API_KEY=your_api_key_here
+    </div>
+  </div>
+
+  <div style="font-size:0.8rem;color:var(--text-sec);margin-bottom:20px;">
+    The free tier (1,000 calls/day) is more than enough for personal use.
+  </div>
+
+  <a href="https://openweathermap.org/api" target="_blank" rel="noopener" class="btn btn-primary btn-block">
+    <i data-lucide="external-link" style="width:14px;height:14px;"></i>
+    Get a free API key
+  </a>
+  <div style="text-align:center;margin-top:12px;">
+    <button onclick="location.reload()" class="btn btn-ghost btn-sm">I've added my key — reload</button>
+  </div>
+</div>
+{% endblock %}

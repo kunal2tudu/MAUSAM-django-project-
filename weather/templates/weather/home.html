@@ -1,0 +1,436 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ weather.city|default:"Home" }} – Mausam{% endblock %}
+
+{% block content %}
+{% if weather %}
+<div class="wt-{{ weather.theme }}">
+
+  <!-- ── Demo / API error banner ─────────────────── -->
+  {% if demo_mode %}
+  <div class="demo-banner">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>
+    <span>
+      {% if api_error %}
+      <strong>API key activating</strong> — Showing sample data. OpenWeatherMap keys take up to 2 hours to activate after creation. The app switches automatically.
+      {% else %}
+      <strong>Demo mode</strong> — Add <code>OPENWEATHER_API_KEY</code> to your <code>.env</code> file for live weather data.
+      {% endif %}
+    </span>
+  </div>
+  {% endif %}
+
+  <!-- ── Active weather alerts ───────────────────── -->
+  {% for alert in alerts %}
+  <div class="alert-banner {{ alert.severity }}">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
+    {{ alert.message }}
+  </div>
+  {% endfor %}
+
+  <!-- ══════════════════════════════════════════════
+       HERO
+  ══════════════════════════════════════════════════ -->
+  <div class="weather-hero">
+
+    <!-- Top row: location + icon -->
+    <div class="hero-top">
+      <div class="hero-location">
+        <div class="city-name">
+          {{ weather.city }}
+          {% if not demo_mode %}<span class="city-live-dot"></span>{% endif %}
+        </div>
+        <div class="country-date">
+          {{ weather.country }} &nbsp;·&nbsp; <span id="live-date"></span>
+        </div>
+      </div>
+      <img src="{{ weather.icon_url }}" alt="{{ weather.description }}" class="hero-condition-icon" />
+    </div>
+
+    <!-- Main body: big temp + sun arc -->
+    <div class="hero-body">
+
+      <div class="hero-main">
+        <div class="hero-temp">
+          {{ weather.temp }}<span class="hero-temp-unit">{{ weather.unit_symbol }}</span>
+        </div>
+        <div class="hero-condition-text">{{ weather.description }}</div>
+        <div class="hero-feels">Feels like {{ weather.feels_like }}{{ weather.unit_symbol }}</div>
+        <div class="hero-minmax">
+          <span class="mm-item hero-max">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
+            {{ weather.temp_max }}°
+          </span>
+          <span class="mm-item hero-min">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            {{ weather.temp_min }}°
+          </span>
+        </div>
+      </div>
+
+      <!-- Sun arc diagram -->
+      <div class="hero-sun-arc">
+        <svg class="sun-arc-svg" viewBox="0 0 200 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Track arc -->
+          <path d="M 15 100 A 85 85 0 0 1 185 100" stroke="rgba(0,0,0,.1)" stroke-width="4" stroke-linecap="round"/>
+          <!-- Progress arc (sun position based on current time) -->
+          <path id="sunArcProgress" d="M 15 100 A 85 85 0 0 1 100 15" stroke="rgba(255,255,255,.55)" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 999"/>
+          <!-- Sun dot -->
+          <circle id="sunDot" cx="100" cy="15" r="10" fill="#FCD34D" opacity=".9">
+            <animate attributeName="r" values="10;11;10" dur="3s" repeatCount="indefinite"/>
+          </circle>
+          <!-- Glow behind sun -->
+          <circle id="sunGlow" cx="100" cy="15" r="18" fill="#FCD34D" opacity=".2"/>
+          <!-- Horizon line -->
+          <line x1="10" y1="104" x2="190" y2="104" stroke="rgba(0,0,0,.12)" stroke-width="1.5" stroke-dasharray="4 4"/>
+        </svg>
+        <div class="sun-arc-labels">
+          <div>
+            <span>Sunrise</span>
+            <span class="sa-val">{{ weather.sunrise }}</span>
+          </div>
+          <div style="text-align:right;">
+            <span>Sunset</span>
+            <span class="sa-val">{{ weather.sunset }}</span>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- .hero-body -->
+
+    <!-- Footer row -->
+    <div class="hero-sun-row">
+      <div class="sun-item">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" x2="12" y1="2" y2="9"/><line x1="4.22" x2="5.64" y1="10.22" y2="11.64"/><line x1="1" x2="3" y1="18" y2="18"/><line x1="21" x2="23" y1="18" y2="18"/><line x1="18.36" x2="19.78" y1="11.64" y2="10.22"/></svg>
+        <span>{{ weather.sunrise }}</span>
+        <span style="opacity:.5; font-size:.7em;">rise</span>
+      </div>
+      <div class="sun-item">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" x2="12" y1="9" y2="2"/><line x1="4.22" x2="5.64" y1="10.22" y2="11.64"/><line x1="1" x2="3" y1="18" y2="18"/><line x1="21" x2="23" y1="18" y2="18"/><line x1="18.36" x2="19.78" y1="11.64" y2="10.22"/><polyline points="16 5 12 9 8 5"/></svg>
+        <span>{{ weather.sunset }}</span>
+        <span style="opacity:.5; font-size:.7em;">set</span>
+      </div>
+      <div class="sun-item" style="margin-left:auto;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        <span style="font-size:.75rem;opacity:.7;" id="last-updated">Updated just now</span>
+      </div>
+
+      {% if user.is_authenticated %}
+      <button id="saveLocationBtn" class="btn btn-sm btn-secondary"
+        onclick="saveCurrentLocation()"
+        data-city="{{ weather.city }}"
+        data-country="{{ weather.country }}"
+        data-lat="{{ weather.lat }}"
+        data-lon="{{ weather.lon }}"
+        {% if location_already_saved %}data-saved="true"{% endif %}
+        style="background:rgba(255,255,255,.65);backdrop-filter:blur(6px);">
+        {% if location_already_saved %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+        <span style="color:var(--accent);">Saved</span>
+        {% else %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+        Save
+        {% endif %}
+      </button>
+      {% endif %}
+    </div>
+
+  </div><!-- .weather-hero -->
+
+  <!-- ══════════════════════════════════════════════
+       METRIC CARDS
+  ══════════════════════════════════════════════════ -->
+  <div class="metrics-grid">
+
+    <div class="metric-card metric-c-humidity">
+      <div class="metric-label">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        Humidity
+      </div>
+      <div class="metric-value">{{ weather.humidity }}<span class="metric-unit">%</span></div>
+      <div class="metric-bar"><div class="metric-bar-fill" style="width:{{ weather.humidity }}%"></div></div>
+      <div class="metric-sub">{% if weather.humidity >= 80 %}High — feels muggy{% elif weather.humidity >= 50 %}Moderate{% else %}Comfortable{% endif %}</div>
+    </div>
+
+    <div class="metric-card metric-c-wind">
+      <div class="metric-label">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>
+        Wind Speed
+      </div>
+      <div class="metric-value">{{ weather.wind_speed }}<span class="metric-unit"> {{ weather.speed_unit }}</span></div>
+      <div class="metric-bar"><div class="metric-bar-fill" style="width:{% widthratio weather.wind_speed 30 100 %}%"></div></div>
+      <div class="metric-sub">{% if weather.wind_speed < 2 %}Calm{% elif weather.wind_speed < 6 %}Light breeze{% elif weather.wind_speed < 12 %}Moderate{% elif weather.wind_speed < 20 %}Strong{% else %}Storm-force{% endif %}</div>
+    </div>
+
+    <div class="metric-card metric-c-vis">
+      <div class="metric-label">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        Visibility
+      </div>
+      <div class="metric-value">{{ weather.visibility }}<span class="metric-unit"> km</span></div>
+      <div class="metric-bar"><div class="metric-bar-fill" style="width:{% widthratio weather.visibility 20 100 %}%"></div></div>
+      <div class="metric-sub">{% if weather.visibility >= 10 %}Clear conditions{% elif weather.visibility >= 5 %}Good{% elif weather.visibility >= 2 %}Moderate{% else %}Poor — take care{% endif %}</div>
+    </div>
+
+    <div class="metric-card metric-c-pressure">
+      <div class="metric-label">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Pressure
+      </div>
+      <div class="metric-value">{{ weather.pressure }}<span class="metric-unit"> hPa</span></div>
+      <div class="metric-bar"><div class="metric-bar-fill" style="width:{% widthratio weather.pressure 1040 100 %}%"></div></div>
+      <div class="metric-sub">{% if weather.pressure >= 1020 %}High pressure{% elif weather.pressure >= 1000 %}Normal{% else %}Low pressure{% endif %}</div>
+    </div>
+
+  </div>
+
+  {% if forecast %}
+
+  <!-- ══════════════════════════════════════════════
+       HOURLY FORECAST
+  ══════════════════════════════════════════════════ -->
+  <div class="mb-24">
+    <div class="section-header">
+      <div class="section-title">
+        <svg class="section-title-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Hourly
+      </div>
+      <a href="{% url 'forecast' %}?city={{ weather.city }}" class="section-link">
+        Full forecast
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </a>
+    </div>
+
+    <div class="hourly-scroll">
+      {% for hour in forecast.hourly|slice:":16" %}
+      <div class="hour-card {% if forloop.first %}hour-now{% endif %}">
+        <div class="hour-time">{{ hour.time_label }}</div>
+        <img src="{{ hour.icon_url }}" alt="{{ hour.description }}" class="hour-icon" />
+        <div class="hour-temp">{{ hour.temp }}°</div>
+        {% if hour.pop > 0 %}
+        <div class="hour-pop">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+          {{ hour.pop }}%
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       5-DAY FORECAST
+  ══════════════════════════════════════════════════ -->
+  <div class="mb-24">
+    <div class="section-header">
+      <div class="section-title">
+        <svg class="section-title-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+        5-Day Forecast
+      </div>
+    </div>
+    <div class="weekly-list">
+      {% for day in forecast.daily %}
+      <div class="day-row">
+        <div class="day-head">
+          <div class="day-name">{{ day.day|slice:":3" }}</div>
+          <div class="day-desc">{{ day.description }}</div>
+        </div>
+
+        <div class="day-pop">
+          {% if day.pop > 10 %}
+          <div class="day-pop-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            {{ day.pop }}%
+          </div>
+          {% else %}
+          <span class="day-pop-none">–</span>
+          {% endif %}
+        </div>
+
+        <img src="{{ day.icon_url }}" alt="{{ day.description }}" class="day-icon" />
+
+        <div class="day-range">
+          <div class="day-temps">
+            <span class="day-max">{{ day.temp_max }}°</span>
+            <span class="day-min">{{ day.temp_min }}°</span>
+          </div>
+          <div class="temp-bar week-range">
+            <div class="temp-bar-fill" style="
+              left: {% widthratio day.temp_min 50 100 %}%;
+              width: {% widthratio day.temp_max 50 100 %}%;
+              min-width: 24%;
+            "></div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% endif %}
+
+  <!-- ══════════════════════════════════════════════
+       SMART INSIGHTS
+  ══════════════════════════════════════════════════ -->
+  {% if insights %}
+  <div class="mb-24">
+    <div class="section-header">
+      <div class="section-title">
+        <svg class="section-title-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z"/><path d="M12 18v2"/><path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 6.34l1.41-1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M6.34 17.66l-1.41 1.41"/><path d="M19.07 19.07l-1.41-1.41"/></svg>
+        Your Day, Weather-Wise
+      </div>
+    </div>
+    <div class="insights-grid">
+      {% for insight in insights %}
+      <div class="insight-card type-{{ insight.type }}">
+        <div class="insight-icon-wrap">
+          <i data-lucide="{{ insight.icon }}"></i>
+        </div>
+        <div>
+          <div class="insight-tag t-{{ insight.type }}">
+            {% if insight.type == 'danger' %}Alert{% elif insight.type == 'warning' %}Heads up{% elif insight.type == 'positive' %}Great day{% else %}Info{% endif %}
+          </div>
+          <div class="insight-text">{{ insight.text }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div><!-- end wt-theme -->
+
+{% else %}
+<div class="empty-state" style="margin-top:80px;">
+  <div class="empty-icon">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9"/><path d="m9 19 3 3 3-3"/><path d="M12 19v-6"/></svg>
+  </div>
+  <div class="empty-title">No weather data loaded</div>
+  <div class="empty-desc">Search for a city or allow location access to get started.</div>
+  <button class="btn btn-primary" style="margin-top:20px;" onclick="requestGeolocation()">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/></svg>
+    Use my location
+  </button>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Live clock
+function updateClock() {
+  const el = document.getElementById('live-date');
+  if (!el) return;
+  const now = new Date();
+  el.textContent = now.toLocaleDateString('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+  }) + ' · ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+// Sun arc animation — uses city's local time via tz_offset
+(function() {
+  const sunrise   = "{{ weather.sunrise }}";   // already local, e.g. "6:51 AM"
+  const sunset    = "{{ weather.sunset }}";    // already local, e.g. "6:14 PM"
+  const tzOffset  = {{ weather.tz_offset|default:0 }};  // seconds east of UTC
+
+  if (!sunrise || !sunset) return;
+
+  function parseFmt(str) {
+    // Handles "6:51 AM", "18:43", "06:21"
+    str = str.trim();
+    const ampm = str.match(/(AM|PM)/i);
+    const parts = str.replace(/(AM|PM)/i, '').trim().split(':');
+    let h = parseInt(parts[0], 10);
+    const m = parseInt(parts[1] || '0', 10);
+    if (ampm) {
+      const isPM = ampm[0].toUpperCase() === 'PM';
+      if (isPM && h !== 12) h += 12;
+      if (!isPM && h === 12) h = 0;
+    }
+    return h * 60 + m;
+  }
+
+  // Current time in city's local timezone
+  const nowUtcMs = Date.now();
+  const localMs  = nowUtcMs + tzOffset * 1000;
+  const localDate = new Date(localMs);
+  const nowMin    = localDate.getUTCHours() * 60 + localDate.getUTCMinutes();
+
+  const riseMin   = parseFmt(sunrise);
+  const setMin    = parseFmt(sunset);
+  const total     = setMin - riseMin;
+
+  if (total <= 0) return;
+
+  let progress = Math.max(0, Math.min(1, (nowMin - riseMin) / total));
+
+  // Parametric position on the semicircle arc (left=rise, right=set)
+  const angle = Math.PI * progress;
+  const r     = 85;
+  const cx    = 15 + r * (1 - Math.cos(angle));
+  const cy    = 100 - r * Math.sin(angle);
+
+  const dot   = document.getElementById('sunDot');
+  const glow  = document.getElementById('sunGlow');
+  const arc   = document.getElementById('sunArcProgress');
+
+  if (dot)  { dot.setAttribute('cx', cx.toFixed(1));  dot.setAttribute('cy', cy.toFixed(1)); }
+  if (glow) { glow.setAttribute('cx', cx.toFixed(1)); glow.setAttribute('cy', cy.toFixed(1)); }
+
+  if (arc && progress > 0) {
+    const large = angle > Math.PI / 2 ? 1 : 0;
+    const dPath = `M 15 100 A ${r} ${r} 0 ${large} 1 ${cx.toFixed(1)} ${cy.toFixed(1)}`;
+    arc.setAttribute('d', dPath);
+    arc.removeAttribute('stroke-dasharray');
+  }
+})();
+
+// Save location — guards against double-saving
+function saveCurrentLocation() {
+  const btn = document.getElementById('saveLocationBtn');
+  if (!btn || btn.dataset.saved === 'true') return;
+
+  const { city, country, lat, lon } = btn.dataset;
+  btn.disabled = true;
+
+  fetch('/locations/add/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+    body: JSON.stringify({ city, country, lat: parseFloat(lat), lon: parseFloat(lon) })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      markSaved(btn, city);
+      showToast(city + ' saved to your locations!', 'success');
+    } else if (data.already_exists) {
+      markSaved(btn, city);
+      showToast(city + ' is already in your saved locations.', 'info');
+    } else {
+      showToast(data.error || 'Could not save location.', 'error');
+      btn.disabled = false;
+    }
+  })
+  .catch(() => {
+    showToast('Network error. Please try again.', 'error');
+    btn.disabled = false;
+  });
+}
+
+function markSaved(btn, city) {
+  btn.dataset.saved = 'true';
+  btn.disabled = true;
+  btn.innerHTML = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+      <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
+    </svg>
+    <span style="color:var(--accent);">Saved</span>
+  `;
+}
+
+// Auto-refresh every 10 minutes
+setTimeout(() => location.reload(), 600000);
+</script>
+{% endblock %}

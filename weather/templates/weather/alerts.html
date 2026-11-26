@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Weather Alerts – Mausam{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+  <div>
+    <div class="page-title">Weather Alerts</div>
+    <div class="page-sub">Auto-generated from live weather data for your locations</div>
+  </div>
+  {% if unread_count %}
+  <button class="btn btn-secondary btn-sm" onclick="markAllRead()">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg>
+    Mark all as read
+  </button>
+  {% endif %}
+</div>
+
+<!-- How alerts work explanation -->
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:18px 22px;margin-bottom:24px;display:flex;gap:14px;align-items:flex-start;">
+  <div style="width:38px;height:38px;border-radius:10px;background:var(--accent-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+    <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+  </div>
+  <div>
+    <div style="font-size:0.9375rem;font-weight:700;color:var(--text-primary);margin-bottom:4px;">How alerts work</div>
+    <div style="font-size:0.8125rem;color:var(--text-sec);line-height:1.6;">
+      Alerts are automatically generated every time you view the homepage for any city.
+      Mausam checks the live weather conditions — temperature, rain, wind, visibility — and saves an alert
+      when conditions cross a threshold. <strong style="color:var(--text-primary);">Simply visit the homepage for any city to generate alerts for it.</strong>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+      <span style="display:inline-flex;align-items:center;gap:5px;font-size:0.75rem;padding:4px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:20px;color:var(--text-sec);font-weight:500;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        Rain &amp; drizzle
+      </span>
+      <span style="display:inline-flex;align-items:center;gap:5px;font-size:0.75rem;padding:4px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:20px;color:var(--text-sec);font-weight:500;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+        Extreme heat ≥33°C
+      </span>
+      <span style="display:inline-flex;align-items:center;gap:5px;font-size:0.75rem;padding:4px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:20px;color:var(--text-sec);font-weight:500;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>
+        Strong winds ≥10 m/s
+      </span>
+      <span style="display:inline-flex;align-items:center;gap:5px;font-size:0.75rem;padding:4px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:20px;color:var(--text-sec);font-weight:500;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.69 12A9.31 9.31 0 1 0 12 2.69"/><line x1="12" x2="12" y1="6" y2="12"/></svg>
+        Near-freezing ≤5°C
+      </span>
+      <span style="display:inline-flex;align-items:center;gap:5px;font-size:0.75rem;padding:4px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:20px;color:var(--text-sec);font-weight:500;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        Low visibility &lt;3 km
+      </span>
+      <span style="display:inline-flex;align-items:center;gap:5px;font-size:0.75rem;padding:4px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:20px;color:var(--text-sec);font-weight:500;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/></svg>
+        Thunderstorms
+      </span>
+    </div>
+  </div>
+</div>
+
+{% if alerts %}
+<!-- Stats strip -->
+<div style="display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap;">
+  {% with danger_count=alerts|length %}
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 16px;display:flex;align-items:center;gap:10px;font-size:0.8125rem;">
+    <span style="font-size:1.25rem;font-weight:800;color:var(--text-primary);">{{ alerts|length }}</span>
+    <span style="color:var(--text-sec);">Total alerts</span>
+  </div>
+  {% if unread_count %}
+  <div style="background:var(--accent-bg);border:1px solid #c9defb;border-radius:var(--radius-sm);padding:10px 16px;display:flex;align-items:center;gap:10px;font-size:0.8125rem;">
+    <span style="font-size:1.25rem;font-weight:800;color:var(--accent);">{{ unread_count }}</span>
+    <span style="color:var(--accent);">Unread</span>
+  </div>
+  {% endif %}
+  {% endwith %}
+</div>
+
+<div class="card" style="overflow:hidden;">
+  {% for alert in alerts %}
+  <div class="alert-item {% if not alert.is_read %}unread{% endif %}" id="alert-{{ alert.id }}">
+
+    <!-- Icon -->
+    <div class="alert-icon-wrap {{ alert.severity }}">
+      {% if alert.alert_type == 'heat' %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+      {% elif alert.alert_type == 'cold' %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>
+      {% elif alert.alert_type == 'wind' %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>
+      {% elif alert.alert_type == 'storm' %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/></svg>
+      {% else %}
+        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+      {% endif %}
+    </div>
+
+    <!-- Content -->
+    <div style="flex:1;min-width:0;">
+      <div class="alert-message">{{ alert.message }}</div>
+      <div class="alert-meta">
+        <span style="display:inline-flex;align-items:center;gap:4px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          {{ alert.city_name }}
+        </span>
+        &nbsp;·&nbsp;
+        {{ alert.created_at|date:"M j, Y" }} at {{ alert.created_at|date:"g:i A" }}
+        {% if not alert.is_read %}
+        &nbsp;·&nbsp;<span style="color:var(--accent);font-weight:700;">New</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Severity badge -->
+    <span class="alert-severity-badge sev-{{ alert.severity }}">{{ alert.get_severity_display }}</span>
+
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<!-- Empty state with clear CTA -->
+<div class="empty-state" style="margin-top:40px;">
+  <div class="empty-icon">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+  </div>
+  <div class="empty-title">No alerts yet</div>
+  <div class="empty-desc" style="max-width:340px;margin:0 auto;">
+    Alerts are generated automatically when you visit a city's weather. Go to the homepage and check the weather for a city — any rain, wind, or temperature alerts will appear here.
+  </div>
+  <a href="{% url 'home' %}" class="btn btn-primary" style="margin-top:20px;">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Go to homepage
+  </a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function markAllRead() {
+  fetch('/alerts/read/', {
+    method: 'POST',
+    headers: { 'X-CSRFToken': getCsrfToken() }
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.success) {
+      document.querySelectorAll('.alert-item.unread').forEach(el => el.classList.remove('unread'));
+      document.querySelectorAll('[style*="color:var(--accent)"][style*="font-weight:700"]').forEach(el => el.remove());
+      showToast('All alerts marked as read.', 'success');
+    }
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In – Mausam</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/responsive.css' %}" />
+</head>
+<body class="auth-page">
+
+<div class="auth-card">
+  <div class="auth-logo">
+    <div class="auth-logo-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+    </div>
+    <div>
+      <div style="font-size:1.125rem;font-weight:700;color:var(--text-primary);letter-spacing:-0.01em;">Mausam</div>
+      <div style="font-size:0.65rem;color:var(--text-sec);">Weather that understands your day.</div>
+    </div>
+  </div>
+
+  <div class="auth-title">Welcome back</div>
+  <div class="auth-sub">Sign in to access your personalised weather dashboard.</div>
+
+  {% if messages %}
+  {% for message in messages %}
+  <div class="toast toast-{{ message.tags }}" style="position:relative;animation:none;margin-bottom:16px;">
+    {{ message }}
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}" />{% endif %}
+
+    <div class="form-group">
+      <label class="form-label" for="{{ form.username.id_for_label }}">Username</label>
+      <input type="text" name="{{ form.username.html_name }}" id="{{ form.username.id_for_label }}"
+             class="form-input {% if form.username.errors %}is-invalid{% endif %}"
+             placeholder="Enter your username" autocomplete="username" required />
+      {% if form.username.errors %}
+      <div class="form-error">{{ form.username.errors.0 }}</div>
+      {% endif %}
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+      <div style="position:relative;">
+        <input type="password" name="{{ form.password.html_name }}" id="{{ form.password.id_for_label }}"
+               class="form-input {% if form.password.errors %}is-invalid{% endif %}"
+               placeholder="Enter your password" autocomplete="current-password" required
+               style="padding-right:40px;" />
+        <button type="button" onclick="togglePwd(this)" tabindex="-1"
+          style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-hint);cursor:pointer;padding:4px;">
+          <i data-lucide="eye" style="width:16px;height:16px;"></i>
+        </button>
+      </div>
+      {% if form.non_field_errors %}
+      <div class="form-error">{{ form.non_field_errors.0 }}</div>
+      {% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top:4px;">
+      Sign In
+    </button>
+  </form>
+
+  <div class="auth-divider">or</div>
+
+  <a href="{% url 'home' %}" class="btn btn-secondary btn-block">
+    <i data-lucide="eye" style="width:14px;height:14px;"></i>
+    Continue as guest
+  </a>
+
+  <div class="auth-footer">
+    Don't have an account? <a href="{% url 'register' %}" style="font-weight:600;">Create one →</a>
+  </div>
+</div>
+
+<script>
+function togglePwd(btn) {
+  const input = btn.previousElementSibling;
+  if (input.type === 'password') {
+    input.type = 'text';
+    btn.innerHTML = '<i data-lucide="eye-off" style="width:16px;height:16px;"></i>';
+  } else {
+    input.type = 'password';
+    btn.innerHTML = '<i data-lucide="eye" style="width:16px;height:16px;"></i>';
+  }
+  lucide.createIcons();
+}
+lucide.createIcons();
+</script>
+</body>
+</html>

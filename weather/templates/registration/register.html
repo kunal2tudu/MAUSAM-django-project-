@@ -1,0 +1,135 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Account – Mausam</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  <link rel="stylesheet" href="{% static 'css/responsive.css' %}" />
+</head>
+<body class="auth-page">
+
+<div class="auth-card">
+  <div class="auth-logo">
+    <div class="auth-logo-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+    </div>
+    <div>
+      <div style="font-size:1.125rem;font-weight:700;color:var(--text-primary);letter-spacing:-0.01em;">Mausam</div>
+      <div style="font-size:0.65rem;color:var(--text-sec);">Weather that understands your day.</div>
+    </div>
+  </div>
+
+  <div class="auth-title">Create your account</div>
+  <div class="auth-sub">Join Mausam and get personalised weather just for you.</div>
+
+  {% if messages %}
+  {% for message in messages %}
+  <div class="toast toast-{{ message.tags }}" style="position:relative;animation:none;margin-bottom:16px;">{{ message }}</div>
+  {% endfor %}
+  {% endif %}
+
+  <form method="post" id="registerForm">
+    {% csrf_token %}
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div class="form-group">
+        <label class="form-label">First Name</label>
+        <input type="text" name="first_name" class="form-input" placeholder="First name"
+               value="{{ form.first_name.value|default:'' }}" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Last Name</label>
+        <input type="text" name="last_name" class="form-input" placeholder="Last name"
+               value="{{ form.last_name.value|default:'' }}" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input type="text" name="username" class="form-input {% if form.username.errors %}is-invalid{% endif %}"
+             placeholder="Choose a username" autocomplete="username"
+             value="{{ form.username.value|default:'' }}" required />
+      {% if form.username.errors %}<div class="form-error">{{ form.username.errors.0 }}</div>{% endif %}
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Email Address</label>
+      <input type="email" name="email" class="form-input {% if form.email.errors %}is-invalid{% endif %}"
+             placeholder="your@email.com" value="{{ form.email.value|default:'' }}" required />
+      {% if form.email.errors %}<div class="form-error">{{ form.email.errors.0 }}</div>{% endif %}
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <div style="position:relative;">
+        <input type="password" name="password1" id="pwd1"
+               class="form-input {% if form.password1.errors %}is-invalid{% endif %}"
+               placeholder="Create a strong password" style="padding-right:40px;" required />
+        <button type="button" onclick="togglePwd('pwd1',this)" tabindex="-1"
+          style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-hint);cursor:pointer;padding:4px;">
+          <i data-lucide="eye" style="width:16px;height:16px;"></i>
+        </button>
+      </div>
+      <div class="form-hint">At least 8 characters. Not entirely numeric.</div>
+      {% if form.password1.errors %}<div class="form-error">{{ form.password1.errors.0 }}</div>{% endif %}
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Confirm Password</label>
+      <input type="password" name="password2" id="pwd2"
+             class="form-input {% if form.password2.errors %}is-invalid{% endif %}"
+             placeholder="Repeat password" required />
+      {% if form.password2.errors %}<div class="form-error">{{ form.password2.errors.0 }}</div>{% endif %}
+    </div>
+
+    <!-- Password strength indicator -->
+    <div id="strengthBar" style="height:4px;border-radius:2px;background:var(--border);margin:-8px 0 16px;overflow:hidden;">
+      <div id="strengthFill" style="height:100%;width:0;border-radius:2px;transition:width .3s,background .3s;"></div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">
+      Create Account
+    </button>
+  </form>
+
+  <div class="auth-footer">
+    Already have an account? <a href="{% url 'login' %}" style="font-weight:600;">Sign in →</a>
+  </div>
+</div>
+
+<script>
+function togglePwd(id, btn) {
+  const input = document.getElementById(id);
+  if (input.type === 'password') {
+    input.type = 'text';
+    btn.innerHTML = '<i data-lucide="eye-off" style="width:16px;height:16px;"></i>';
+  } else {
+    input.type = 'password';
+    btn.innerHTML = '<i data-lucide="eye" style="width:16px;height:16px;"></i>';
+  }
+  lucide.createIcons();
+}
+
+// Password strength
+const pwd1 = document.getElementById('pwd1');
+const fill = document.getElementById('strengthFill');
+const colors = ['#ef4444','#f59e0b','#eab308','#22c55e'];
+pwd1.addEventListener('input', () => {
+  const v = pwd1.value;
+  let score = 0;
+  if (v.length >= 8) score++;
+  if (/[A-Z]/.test(v)) score++;
+  if (/[0-9]/.test(v)) score++;
+  if (/[^A-Za-z0-9]/.test(v)) score++;
+  fill.style.width = (score * 25) + '%';
+  fill.style.background = colors[score - 1] || 'transparent';
+});
+
+lucide.createIcons();
+</script>
+</body>
+</html>
